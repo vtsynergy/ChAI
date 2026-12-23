@@ -1,0 +1,33 @@
+{
+  "experiment": "cdiag_a100_4gpu",
+  "description": "torch.compile + DDP diagnosis; development rows only (exclusive=0).",
+  "slurm": {"partition": "a100_normal_q", "qos": "tc_a100_normal_short",
+            "exclude": "tc-gpu001,tc-gpu002,tc-gpu003,tc-gpu004", "nodes": 1, "gpu_type": "a100",
+            "gpus_per_node": 4, "cpus_per_task": 32, "mem": "128G", "time": "02:00:00", "exclusive": false},
+  "defaults": {"warmup": 20, "iters": 200, "seed": 0,
+               "options": {"channels_last": 1, "adam_mode": "fused"}},
+  "repetitions": 1,
+  "presets": ["resnet50", "gpt85m"],
+  "gpus": [4],
+  "configurations": [
+    {"name": "eager", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "eager"},
+    {"name": "split-ro", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "reduce-overhead", "options": {"optimize_ddp": "ddp_optimizer"},
+     "env": {"TORCH_LOGS": "recompiles,graph_breaks,perf_hints,cudagraphs"}, "estimate_seconds": 300, "timeout": 1200},
+    {"name": "split-ro-notrees", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "reduce-overhead", "options": {"optimize_ddp": "ddp_optimizer", "cudagraph_trees": 0},
+     "estimate_seconds": 240},
+    {"name": "split-default", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "default", "options": {"optimize_ddp": "ddp_optimizer"}, "estimate_seconds": 180},
+    {"name": "nosplit-ro", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "reduce-overhead", "options": {"optimize_ddp": "no_optimization"}, "estimate_seconds": 180},
+    {"name": "ca-default", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "default", "options": {"optimize_ddp": "python_reducer", "compiled_autograd": 1},
+     "estimate_seconds": 300},
+    {"name": "ca-ro", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "reduce-overhead", "options": {"optimize_ddp": "python_reducer", "compiled_autograd": 1},
+     "estimate_seconds": 300}
+  ],
+  "epilogue": ["bash \"$HARNESS/cdiag_nsys.sh\""],
+  "epilogue_estimate_seconds": 1500
+}

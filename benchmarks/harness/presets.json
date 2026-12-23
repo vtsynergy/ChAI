@@ -1,0 +1,23 @@
+{
+  "_comment": "Model shapes per preset, passed in full to every program (the two programs' defaults differ). Same shapes as benchmarks/scaling/ddp_sweep_body.sh. <model>_strong<g>: the strong-scaling global batch (8-GPU weak global batch: resnet50 1024, gpt85m 128, bertbase 256) split over g GPUs.",
+  "resnet18": {"model": "resnet18", "per_gpu_batch": 128, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "resnet50": {"model": "resnet50", "per_gpu_batch": 128, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "vit": {"model": "vit", "per_gpu_batch": 128, "img_h": 32, "img_w": 32, "num_classes": 10, "emb_dim": 384, "n_head": 6, "num_layers": 6, "dim_ff": 1536},
+  "gpt85m": {"model": "gpt", "per_gpu_batch": 16, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase": {"model": "bert", "per_gpu_batch": 32, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "resnet50_strong1": {"model": "resnet50", "per_gpu_batch": 1024, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "resnet50_strong2": {"model": "resnet50", "per_gpu_batch": 512, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "resnet50_strong4": {"model": "resnet50", "per_gpu_batch": 256, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "gpt85m_strong1": {"model": "gpt", "per_gpu_batch": 128, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "gpt85m_strong2": {"model": "gpt", "per_gpu_batch": 64, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "gpt85m_strong4": {"model": "gpt", "per_gpu_batch": 32, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase_strong1": {"model": "bert", "per_gpu_batch": 256, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase_strong2": {"model": "bert", "per_gpu_batch": 128, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase_strong4": {"model": "bert", "per_gpu_batch": 64, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "resnet50_strong16": {"model": "resnet50", "per_gpu_batch": 64, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "gpt85m_strong16": {"model": "gpt", "per_gpu_batch": 8, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase_strong16": {"model": "bert", "per_gpu_batch": 16, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "resnet50_strong32": {"model": "resnet50", "per_gpu_batch": 32, "img_h": 32, "img_w": 32, "num_classes": 10, "cifar": true},
+  "gpt85m_strong32": {"model": "gpt", "per_gpu_batch": 4, "seq_len": 256, "vocab": 512, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512},
+  "bertbase_strong32": {"model": "bert", "per_gpu_batch": 8, "seq_len": 128, "vocab": 30522, "emb_dim": 768, "n_head": 12, "num_layers": 12, "dim_ff": 3072, "max_len": 512}
+}

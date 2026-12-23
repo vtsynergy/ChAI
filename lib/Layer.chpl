@@ -226,10 +226,11 @@ module Layer {
         proc init(torchModuleHandle: Bridge.torchModuleHandle) do
             this.init(defaultEltType,torchModuleHandle);
 
-        override proc forward(input: dynamicTensor(eltType)): 
+        override proc forward(input: dynamicTensor(eltType)):
                 dynamicTensor(eltType) {
             const th = input.bridgeTensorHandle();
             const thOutput = Bridge.modelForward(this.torchModuleHandle,th);
+            Bridge.freeBridgeTensor(th);  // free input handle; output handle freed by cast below
             return thOutput : dynamicTensor(eltType);
         }
     }

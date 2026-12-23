@@ -431,23 +431,10 @@ proc staticTensor.exp(): staticTensor(rank,eltType) {
     return tensorFromCtx(rank,eltType,ctx);
 }
 
-proc staticTensor.softmax(): staticTensor(rank,eltType) {
-
-    const myShape = this.array.data.domain.shape;
-
-    var baseShape: rank * int;
-    for param i in 0..<rank do
-        baseShape(i) = 1;
-
-    var sumAxes: rank * int;
-    for param i in 0..<rank do
-        sumAxes(i) = i;
-
-    var memx = this.max().reshape((...baseShape)).expand((...myShape));
-    var m = this - memx;
-    var e = m.exp();
-    var ss = e.sum((...sumAxes)).reshape((...baseShape)).expand((...myShape));
-    return e / ss;
+// softmax via libtorch (softmaxOp); default dim is the last axis
+proc staticTensor.softmax(dim: int(64) = (rank - 1): int(64)): staticTensor(rank,eltType) {
+    var ctx = new softmaxOp(rank, eltType, meta, dim);
+    return tensorFromCtx(rank, eltType, ctx);
 }
 
 proc type staticTensor.batchNorm(
@@ -1064,7 +1051,8 @@ proc ref staticTensor.read(fr: IO.fileReader(?)) throws {
 }
 
 
-proc staticTensor.dropout(): staticTensor(this.rank, this.eltType) {
-    var ctx = new dropoutOp(this.rank, this.eltType);
+// dropout via libtorch (dropoutOp); default p=0.5, training=true
+proc staticTensor.dropout(p: real(64) = 0.5, training: bool = true): staticTensor(this.rank, this.eltType) {
+    var ctx = new dropoutOp(this.rank, this.eltType, meta, p, training);
     return tensorFromCtx(this.rank, this.eltType, ctx);
 }

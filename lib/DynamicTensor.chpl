@@ -201,8 +201,9 @@ proc dynamicTensor.bridgeTensorHandle() {
 }
 
 operator :(bt: Bridge.tensorHandle(real(32)), type tType: dynamicTensor(?eltType)): dynamicTensor(eltType) {
+    const btDim = Bridge.bridgeTensorDim(bt): int;
     for param rank in 1..maxRank do
-        if bt.dim == rank then
+        if btDim == rank then
             return new dynamicTensor(bt : ndarray(rank,eltType));
     halt("Could not identify rank for this: ", tType:string);
 }
@@ -683,10 +684,13 @@ proc type dynamicTensor.batchnorm(
     return new dynamicTensor(eltType);
 }
 
-proc dynamicTensor.softmax(): dynamicTensor(eltType) {
+proc dynamicTensor.softmax(dim: int(64) = -1): dynamicTensor(eltType) {
     for param rank in 1..maxRank {
-        if this.checkRank(rank) then
-            return this.forceRank(rank).softmax().eraseRank();
+        if this.checkRank(rank) {
+            // -1 means last dim; resolve relative to rank.
+            const d = if dim < 0 then (rank: int(64) + dim) else dim;
+            return this.forceRank(rank).softmax(d).eraseRank();
+        }
     }
     halt("Could not determine rank in dynamicTensor.softmax.");
     return new dynamicTensor(eltType);
@@ -1274,10 +1278,10 @@ proc type dynamicTensor.readInPlace(
 }
 
 
-proc dynamicTensor.dropout(p: real(64) = 0.5): dynamicTensor(eltType) {
+proc dynamicTensor.dropout(p: real(64) = 0.5, training: bool = true): dynamicTensor(eltType) {
     for param rank in 1..maxRank {
         if this.checkRank(rank) then
-            return this.forceRank(rank).dropout().eraseRank();
+            return this.forceRank(rank).dropout(p, training).eraseRank();
     }
 
     halt("Could not determine rank in dynamicTensor.dropout.");

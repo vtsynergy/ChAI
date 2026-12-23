@@ -1,0 +1,89 @@
+{
+ "experiment": "cdiag2_a100_4gpu",
+ "description": "torch.compile + DDP diagnosis, part 2: torch.compiler.cudagraph_mark_step_begin() per step against the unbounded CUDA graph tree growth; trees-off traced. Development rows only (exclusive=0).",
+ "slurm": {
+  "partition": "a100_normal_q",
+  "qos": "tc_a100_normal_short",
+  "exclude": "tc-gpu001,tc-gpu002,tc-gpu003,tc-gpu004",
+  "nodes": 1,
+  "gpu_type": "a100",
+  "gpus_per_node": 4,
+  "cpus_per_task": 32,
+  "mem": "128G",
+  "time": "01:30:00",
+  "exclusive": false
+ },
+ "defaults": {
+  "warmup": 20,
+  "iters": 200,
+  "seed": 0,
+  "options": {
+   "channels_last": 1,
+   "adam_mode": "fused"
+  }
+ },
+ "repetitions": 1,
+ "presets": [
+  "resnet50",
+  "gpt85m"
+ ],
+ "gpus": [
+  4
+ ],
+ "configurations": [
+  {
+   "name": "eager",
+   "program": "pytorch",
+   "engine": "ddp",
+   "launcher": "torchrun",
+   "mode": "eager",
+   "estimate_seconds": 45
+  },
+  {
+   "name": "split-ro-markstep",
+   "program": "pytorch",
+   "engine": "ddp",
+   "launcher": "torchrun",
+   "mode": "compile",
+   "compile_mode": "reduce-overhead",
+   "options": {
+    "optimize_ddp": "ddp_optimizer",
+    "cudagraph_mark_step": 1
+   },
+   "env": {
+    "TORCH_LOGS": "recompiles,graph_breaks,perf_hints,cudagraphs"
+   },
+   "estimate_seconds": 120,
+   "timeout": 1200
+  },
+  {
+   "name": "split-ro-notrees",
+   "program": "pytorch",
+   "engine": "ddp",
+   "launcher": "torchrun",
+   "mode": "compile",
+   "compile_mode": "reduce-overhead",
+   "options": {
+    "optimize_ddp": "ddp_optimizer",
+    "cudagraph_trees": 0
+   },
+   "estimate_seconds": 75
+  },
+  {
+   "name": "nosplit-ro",
+   "program": "pytorch",
+   "engine": "ddp",
+   "launcher": "torchrun",
+   "mode": "compile",
+   "compile_mode": "reduce-overhead",
+   "options": {
+    "optimize_ddp": "no_optimization"
+   },
+   "estimate_seconds": 75
+  }
+ ],
+ "epilogue": [
+  "CDIAG_EXPERIMENT=cdiag2_a100_4gpu CDIAG_VARIANTS=\"eager split-ro-markstep split-ro-notrees\" bash \"$HARNESS/cdiag_nsys.sh\""
+ ],
+ "epilogue_estimate_seconds": 600
+}

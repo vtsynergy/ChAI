@@ -1,8 +1,8 @@
 [brick]
 name="ChAI"
 version="0.1.0"
-chplVersion="2.2.0"
-license="None"
+chplVersion="2.8.0"
+license="MIT"
 type="application"
 compopts = "-M lib"
 

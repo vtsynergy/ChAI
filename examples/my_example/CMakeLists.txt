@@ -4,8 +4,7 @@ add_executable(MyExample
     ${CMAKE_CURRENT_SOURCE_DIR}/my_example.chpl
     ${CHAI_LIB_FILES}
 )
-add_dependencies(MyExample bridge)
-add_dependencies(MyExample ChAI)
+add_dependencies(MyExample ChAI bridge_objs)
 target_link_options(MyExample
     PRIVATE
     ${CHAI_LINKER_ARGS}

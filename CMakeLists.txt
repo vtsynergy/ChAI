@@ -12,10 +12,16 @@ endif()
 set(PROJECT_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 set(PROJECT_BINARY_DIR "${CMAKE_BINARY_DIR}")
 set(PROJECT_CACHE_DIR "${PROJECT_ROOT_DIR}/.cache")
-set(LIBTORCH_DIR "${PROJECT_ROOT_DIR}/libtorch")
+if(NOT DEFINED LIBTORCH_DIR)
+    if(DEFINED ENV{LIBTORCH_DIR})
+        set(LIBTORCH_DIR "$ENV{LIBTORCH_DIR}")
+    else()
+        set(LIBTORCH_DIR "${PROJECT_ROOT_DIR}/libtorch")
+    endif()
+endif()
 # set(LIBTORCH_STATIC_INSTALL_DIR "${PROJECT_ROOT_DIR}/libtorch_static")
 set(BRIDGE_DIR "${PROJECT_ROOT_DIR}/bridge")
-set(Torch_DIR "${PROJECT_ROOT_DIR}/libtorch")
+set(Torch_DIR "${LIBTORCH_DIR}")
 
 find_package(chpl REQUIRED HINTS ${PROJECT_ROOT_DIR}/cmake/chapel)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_ROOT_DIR}/cmake")
@@ -32,14 +38,32 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 
 
-include(LibTorchDL)
-download_libtorch(
-    CACHE_DIR ${PROJECT_CACHE_DIR}
-    DESTINATION ${LIBTORCH_DIR}
-)
+# download_libtorch overwrites LIBTORCH_DIR when its cache zip is missing, so it
+# runs only when LIBTORCH_DIR holds no LibTorch install.
+if(NOT EXISTS "${LIBTORCH_DIR}/share/cmake/Torch/TorchConfig.cmake")
+    include(LibTorchDL)
+    download_libtorch(
+        CACHE_DIR ${PROJECT_CACHE_DIR}
+        DESTINATION ${LIBTORCH_DIR}
+    )
+endif()
 
 list(APPEND CMAKE_PREFIX_PATH "${LIBTORCH_DIR}/share/cmake")
-find_package(Torch REQUIRED)  
+# If libtorch_cuda.so is present, the build uses the CUDA libtorch zip.
+# TORCH_CUDA_ARCH_LIST selects the nvcc-emitted SASS. "8.0;9.0" runs on A100
+# (sm_80) and H200 (sm_90, Hopper). sm_90 is required for the FP8 (_scaled_mm)
+# path. Override at configure time to narrow if desired.
+if(EXISTS "${LIBTORCH_DIR}/lib/libtorch_cuda.so")
+    if(NOT DEFINED TORCH_CUDA_ARCH_LIST)
+        set(TORCH_CUDA_ARCH_LIST "8.0;9.0" CACHE STRING "CUDA arch(s) to compile for")
+    endif()
+    set(CHAI_HAS_CUDA TRUE)
+    message(STATUS "ChAI: CUDA libtorch detected; TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST}")
+else()
+    set(CHAI_HAS_CUDA FALSE)
+    message(STATUS "ChAI: CPU-only libtorch detected")
+endif()
+find_package(Torch REQUIRED)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++23 -lm -ldl ${TORCH_CXX_FLAGS}")
 
 
@@ -110,15 +134,12 @@ endfunction()
 # cmake_print_variables(CHAI_LIB_FILES)
 
 add_library(bridge OBJECT ${BRIDGE_DIR}/include/bridge.h ${BRIDGE_DIR}/lib/bridge.cpp)
+set_target_properties(bridge PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_link_libraries(
     bridge
     PRIVATE
     ${TORCH_LIBRARIES}
-    # ${LIBTORCH_DIR}/lib/libtorch.so
-    # ${LIBTORCH_DIR}/lib/libtorch_cpu.so
-    # ${LIBTORCH_DIR}/lib/libc10.so
-    # ${LIBTORCH_DIR}/lib/libtorch_global_deps.so
 )
 
 target_include_directories(
@@ -127,15 +148,53 @@ target_include_directories(
     ${BRIDGE_DIR}/include
     ${LIBTORCH_DIR}/include
     ${LIBTORCH_DIR}/include/torch/csrc/api/include
-    # ${BRIDGE_DIR}/util
 )
 
+# Distributed data-parallel training (bridge/lib/dist.cpp): ChAI drives
+# libtorch's c10d ProcessGroupNCCL and Reducer (the DDP engine). The c10d NCCL
+# headers are only active with USE_C10D_NCCL.
+if(CHAI_HAS_CUDA)
+    target_sources(bridge PRIVATE ${BRIDGE_DIR}/lib/dist.cpp)
+    # Chapel-native data parallelism (dist_native.cpp) calls NCCL directly. The
+    # symbols come from libtorch_cuda (NCCL statically linked and exported); the
+    # header is the vendored copy of the same release.
+    target_sources(bridge PRIVATE ${BRIDGE_DIR}/lib/dist_native.cpp)
+    set_source_files_properties(${BRIDGE_DIR}/lib/dist_native.cpp PROPERTIES
+        INCLUDE_DIRECTORIES "${BRIDGE_DIR}/third_party/nccl-2.21.5")
+    set_source_files_properties(${BRIDGE_DIR}/lib/dist.cpp PROPERTIES
+        COMPILE_DEFINITIONS "USE_C10D_NCCL;USE_DISTRIBUTED;USE_C10D"
+        INCLUDE_DIRECTORIES "${BRIDGE_DIR}/third_party/nccl-2.21.5")
+endif()
 
-add_library(bridge_objs STATIC $<TARGET_OBJECTS:bridge>)
+# Fused conv-net epilogue kernels (bridge/lib/fused_ops.cu), built with nvcc as
+# a plain object (no torch headers) and archived into bridge_objs. Its cudart
+# references resolve against libtorch's bundled libcudart via
+# --copy-dt-needed-entries at the Chapel link step.
+set(CHAI_FUSED_OBJ "")
+if(CHAI_HAS_CUDA)
+    find_program(CHAI_NVCC nvcc HINTS "$ENV{CUDA_HOME}/bin" "$ENV{EBROOTCUDA}/bin")
+    if(CHAI_NVCC)
+        set(CHAI_FUSED_OBJ "${CMAKE_BINARY_DIR}/chai_fused_ops.o")
+        add_custom_command(
+            OUTPUT ${CHAI_FUSED_OBJ}
+            COMMAND ${CHAI_NVCC} -O3 -std=c++17 -Xcompiler -fPIC
+                    -gencode arch=compute_80,code=sm_80
+                    -gencode arch=compute_90,code=sm_90
+                    -I${BRIDGE_DIR}/include
+                    -c ${BRIDGE_DIR}/lib/fused_ops.cu -o ${CHAI_FUSED_OBJ}
+            DEPENDS ${BRIDGE_DIR}/lib/fused_ops.cu ${BRIDGE_DIR}/include/chai_fused_ops.h
+            COMMENT "nvcc fused_ops.cu")
+        target_compile_definitions(bridge PRIVATE CHAI_HAS_FUSED_CUDA=1)
+        message(STATUS "ChAI: fused CUDA ops enabled (${CHAI_NVCC})")
+    else()
+        message(WARNING "ChAI: nvcc not found; fused ops fall back to unfused ATen")
+    endif()
+endif()
+
+add_library(bridge_objs STATIC $<TARGET_OBJECTS:bridge> ${CHAI_FUSED_OBJ})
 set_target_properties(bridge_objs
     PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
-
 
 set(BRIDGE_OBJECT_FILES $<TARGET_OBJECTS:bridge>)
 
@@ -191,7 +250,7 @@ cmake_print_variables(LIBTORCH_LIBS_LINKER_ARGS)
 # cmake_print_variables(BRIDGE_OBJECT_FILES)
 
 
-set(LIBTORCH_LIBS_LINKER_ARGS 
+set(LIBTORCH_LIBS_LINKER_ARGS
     "-ltorch"
     # "-ltorch_cpu"
     # "-lc10"
@@ -199,12 +258,21 @@ set(LIBTORCH_LIBS_LINKER_ARGS
 )
 cmake_print_variables(LIBTORCH_LIBS_LINKER_ARGS)
 
+# CUDA libs (torch_cuda, c10_cuda) must be linked when libtorch_cuda.so is
+# present so runtime CUDA ops resolve; link order matters (torch_cuda before
+# c10_cuda). For CPU-only builds these are omitted entirely.
+# torch_cuda_linalg is auto-pulled by libtorch_cuda via DT_NEEDED.
+set(CHAI_CUDA_LINK_ARGS "")
+if(CHAI_HAS_CUDA)
+    list(APPEND CHAI_CUDA_LINK_ARGS "-ltorch_cuda" "-lc10_cuda")
+endif()
+
 set(CHAI_LINKER_ARGS
     -M ${PROJECT_ROOT_DIR}/lib
     ${BRIDGE_DIR}/include/bridge.h
-    ${BRIDGE_OBJECT_FILES}
     -L ${LIBTORCH_DIR}/lib
     ${LIBTORCH_LIBS_LINKER_ARGS}
+    ${CHAI_CUDA_LINK_ARGS}
     --ccflags "-I${BRIDGE_DIR}/include -L${PROJECT_ROOT_DIR}/build"
     --ldflags "-L${PROJECT_ROOT_DIR}/build -Wl,-rpath,${LIBTORCH_DIR}/lib"
 )
@@ -218,12 +286,12 @@ target_link_options(TorchBridge
     PRIVATE
         -M ${PROJECT_ROOT_DIR}/lib
         ${BRIDGE_DIR}/include/bridge.h
-        ${BRIDGE_OBJECT_FILES}
         -L ${LIBTORCH_DIR}/lib
         "-ltorch"
         "-ltorch_cpu"
         "-lc10"
         "-ltorch_global_deps"
+        ${CHAI_CUDA_LINK_ARGS}
         ${LIBTORCH_LIBS_LINKER_ARGS}
         --ldflags "-Wl,-rpath,${LIBTORCH_DIR}/lib"
         ${CHAI_LINKER_ARGS}
@@ -238,7 +306,6 @@ function(chai_add_executable TARGET MAIN_CHPL)
 
     # (2) Add the standard ChAI/bridge-related dependencies
     add_dependencies(${TARGET}
-        bridge
         ChAI
         bridge_objs
     )
@@ -330,8 +397,7 @@ add_executable(vgg
     ${PROJECT_ROOT_DIR}/examples/vgg/VGG.chpl
     ${CHAI_LIB_FILES}
 )
-add_dependencies(vgg bridge)
-add_dependencies(vgg ChAI)
+add_dependencies(vgg ChAI bridge_objs)
 target_link_options(vgg
     PRIVATE
     # -M ${PROJECT_ROOT_DIR}/examples/vgg
@@ -354,7 +420,7 @@ add_custom_command(
 
 add_subdirectory(examples)
 add_subdirectory("test")
-add_subdirectory(demos)
+# add_subdirectory(demos)  # Skipped: the demos need OpenCV
 
 
 

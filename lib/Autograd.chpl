@@ -1121,16 +1121,19 @@ record batchNormOp : serializable {
     proc spec : GradOpSpec do return new dict(("operation","BatchNorm"));
 }
 
+// dropoutOp, softmaxOp, softminOp via libtorch
 record dropoutOp : serializable {
     param rank: int;
     type eltType;
 
     var input: shared  BaseTensorResource(?);
+    var p: real(64) = 0.5;
+    var training: bool = true;
 
     proc children do return (input,);
 
     proc forward(): ndarray(rank, eltType) {
-        return input.array;
+        return input.array.dropout(p, training);
     }
 }
 
@@ -1140,11 +1143,12 @@ record softmaxOp : serializable {
     type eltType;
 
     var input: shared BaseTensorResource(?);
+    var dim: int(64) = (rank - 1): int(64);
 
     proc children do return (input,);
 
     proc forward(): ndarray(rank, eltType) {
-        return input.array;
+        return input.array.softmaxDyn(dim);
     }
 }
 
@@ -1154,10 +1158,11 @@ record softminOp : serializable {
     type eltType;
 
     var input: shared BaseTensorResource(?);
+    var dim: int(64) = (rank - 1): int(64);
 
     proc children do return (input,);
 
     proc forward(): ndarray(rank, eltType) {
-        return input.array;
+        return input.array.softminDyn(dim);
     }
 }

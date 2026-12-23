@@ -843,7 +843,8 @@ proc ndarray.argmax() where rank == 1 {
    :returns: A new :record:`ndarray` with every element run through the recitifed linear unit function.
  */
 inline proc ndarray.relu() {
-    return Bridge.relu(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.relu(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -856,7 +857,8 @@ inline proc ndarray.relu() {
    :returns: A new :record:`ndarray` where every element has been passed through ``GELU`` as defined above.
  */
 inline proc ndarray.gelu() {
-    return Bridge.gelu(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.gelu(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -871,7 +873,8 @@ inline proc ndarray.gelu() {
   :returns: A new :record:`ndarray` where the ``silu`` has been computed for each element, as defined above.
 */
 inline proc ndarray.silu() {
-    return Bridge.silu(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.silu(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -884,7 +887,8 @@ inline proc ndarray.silu() {
   :returns: A new :record:`ndarray` where ``mish`` has been computed for each element, as defined above.
  */
 inline proc ndarray.mish() {
-    return Bridge.mish(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.mish(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -941,7 +945,8 @@ inline proc ndarray.tanh() {
    :returns: A new :record:`ndarray` where every element has been clamped to the range :math:`[0, 6]`.
  */
 inline proc ndarray.relu6() {
-    return Bridge.relu6(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.relu6(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -956,7 +961,8 @@ inline proc ndarray.relu6() {
    :returns: A new :record:`ndarray` where every element has been run through SELU as defined above.
  */
 inline proc ndarray.selu() {
-    return Bridge.selu(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.selu(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -970,7 +976,8 @@ inline proc ndarray.selu() {
    :returns: A new :record:`ndarray` where every element has had LogSigmoid computed for it.
  */
 inline proc ndarray.logsigmoid() {
-    return Bridge.logsigmoid(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.logsigmoid(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -983,7 +990,8 @@ inline proc ndarray.logsigmoid() {
    :returns: A new :record:`ndarray` where every element has had Tanhshrink applied to it.
  */
 inline proc ndarray.tanhshrink() {
-    return Bridge.tanhshrink(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.tanhshrink(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -996,7 +1004,8 @@ inline proc ndarray.tanhshrink() {
    :returns: A new :record:`ndarray` where every element has had Softsign applied to it.
  */
 inline proc ndarray.softsign() {
-    return Bridge.softsign(this : Bridge.tensorHandle(eltType)) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.softsign(btIn.handle) : ndarray(rank, eltType);
 }
 
 
@@ -1027,8 +1036,9 @@ inline proc ndarray.softsign() {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.rrelu(lower: eltType=1.0/8.0, upper: eltType=1.0/3.0, training: bool=false) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.rrelu(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         lower : real(32),
         upper : real(32),
         training
@@ -1080,8 +1090,9 @@ inline proc ndarray.hardsigmoid() {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.hardshrink(alpha: eltType=0.5) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.hardshrink(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         alpha : real(32)
     ) : ndarray(rank, eltType);
 }
@@ -1107,8 +1118,9 @@ inline proc ndarray.hardshrink(alpha: eltType=0.5) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.hardtanh(minVal: eltType=-1.0, maxVal: eltType=1.0) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.hardtanh(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         minVal : real(32),
         maxVal : real(32)
     ) : ndarray(rank, eltType);
@@ -1131,8 +1143,9 @@ inline proc ndarray.hardtanh(minVal: eltType=-1.0, maxVal: eltType=1.0) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.elu(alpha: eltType=1.0) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.elu(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         alpha : real(32)
     ) : ndarray(rank, eltType);
 }
@@ -1156,8 +1169,9 @@ inline proc ndarray.elu(alpha: eltType=1.0) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.softplus(beta: eltType=1.0, threshold: eltType=20.0) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.softplus(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         beta : real(32),
         threshold : real(32)
     ) : ndarray(rank, eltType);
@@ -1183,8 +1197,9 @@ inline proc ndarray.softplus(beta: eltType=1.0, threshold: eltType=20.0) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.threshold(threshold: eltType, value: eltType) { // PyTorch has no defaults for threshold
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.threshold(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         threshold : real(32),
         value : real(32)
     ) : ndarray(rank, eltType);
@@ -1204,8 +1219,9 @@ inline proc ndarray.threshold(threshold: eltType, value: eltType) { // PyTorch h
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.celu(alpha: eltType=1.0) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.celu(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         alpha : real(32)
     ) : ndarray(rank, eltType);
 }
@@ -1224,8 +1240,9 @@ inline proc ndarray.celu(alpha: eltType=1.0) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.leakyRelu(negativeSlope: eltType=0.01) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.leakyRelu(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         negativeSlope : real(32)
     ) : ndarray(rank, eltType);
 }
@@ -1248,8 +1265,9 @@ inline proc ndarray.leakyRelu(negativeSlope: eltType=0.01) {
    :rtype: ndarray(rank, eltType)
  */
 inline proc ndarray.softshrink(alpha: eltType=0.5) {  // l must be non-negative
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.softshrink(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         alpha : real(32)
     ) : ndarray(rank, eltType);
 }
@@ -1527,10 +1545,11 @@ proc type ndarray.conv2d(
     padding: int
     ): ndarray(inputRank,eltType)
         where inputRank == 3 || inputRank == 4 {
+    var btIn = new Bridge.BridgeTensor(input.data);
+    var btW = new Bridge.BridgeTensor(weight.data);
+    var btB = new Bridge.BridgeTensor(bias.data);
     return Bridge.conv2d(
-        input : Bridge.tensorHandle(eltType),
-        weight : Bridge.tensorHandle(eltType),
-        bias : Bridge.tensorHandle(eltType),
+        btIn.handle, btW.handle, btB.handle,
         stride : int(32),
         padding: int(32)
     ) : ndarray(inputRank,eltType);
@@ -1829,8 +1848,9 @@ proc type ndarray.maxPool2d(
     padding: int = 0,
     dilation: int = 1
 ): ndarray(inputRank,eltType) {
+    var btIn = new Bridge.BridgeTensor(input.data);
     return Bridge.maxPool2d(
-        input : Bridge.tensorHandle(eltType),
+        btIn.handle,
         kernelSize : int(32),
         stride : int(32),
         padding: int(32),
@@ -1839,10 +1859,9 @@ proc type ndarray.maxPool2d(
 }
 
 proc type ndarray.addTwoArrays(a: ndarray(?rank,?eltType),b: ndarray(rank,eltType)): ndarray(rank,eltType) {
-    return Bridge.addTwoArrays(
-        a : Bridge.tensorHandle(eltType),
-        b : Bridge.tensorHandle(eltType)
-    ) : ndarray(rank,eltType);
+    var btA = new Bridge.BridgeTensor(a.data);
+    var btB = new Bridge.BridgeTensor(b.data);
+    return Bridge.addTwoArrays(btA.handle, btB.handle) : ndarray(rank,eltType);
 }
 
 
@@ -1949,10 +1968,9 @@ proc type ndarray.matvecmul_torch(
     a: ndarray(2,?eltType),
     b: ndarray(?outRank,eltType)
 ): ndarray(outRank,eltType) {
-    return Bridge.matmul(
-        a : Bridge.tensorHandle(eltType),
-        b : Bridge.tensorHandle(eltType)
-    ) : ndarray(outRank,eltType);
+    var btA = new Bridge.BridgeTensor(a.data);
+    var btB = new Bridge.BridgeTensor(b.data);
+    return Bridge.matmul(btA.handle, btB.handle) : ndarray(outRank,eltType);
 }
 
 proc type ndarray.mmOutputRank(param aRank: int, param bRank: int) param : int {
@@ -1973,10 +1991,9 @@ proc type ndarray.matmul(
     a: ndarray(?aRank,?eltType),
     b: ndarray(?bRank,eltType)
 ) where ndarray.mmInputRanksValid(aRank,bRank) {
-    return Bridge.matmul(
-        a : Bridge.tensorHandle(eltType),
-        b : Bridge.tensorHandle(eltType)
-    ): ndarray(ndarray.mmOutputRank(aRank,bRank),eltType);
+    var btA = new Bridge.BridgeTensor(a.data);
+    var btB = new Bridge.BridgeTensor(b.data);
+    return Bridge.matmul(btA.handle, btB.handle): ndarray(ndarray.mmOutputRank(aRank,bRank),eltType);
 }
 
 proc type ndarray.matvecmul(mat: ndarray(2,?eltType),vec: ndarray(1,eltType)): ndarray(1,eltType) {
@@ -2189,15 +2206,16 @@ proc type ndarray.random(shape: ?rank*int,type eltType = defaultEltType,seed: in
 
 
 proc ndarray.resize(height: int,width: int) {
+    var btIn = new Bridge.BridgeTensor(this.data);
     return Bridge.resize(
-        this : Bridge.tensorHandle(eltType),
+        btIn.handle,
         height : int(32),
         width : int(32)) : ndarray(rank,eltType);
 }
 
 proc ndarray.imageNetNormalize() {
-    return Bridge.imageNetNormalize(
-        this : Bridge.tensorHandle(eltType)) : ndarray(rank,eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.imageNetNormalize(btIn.handle) : ndarray(rank,eltType);
 }
 
 proc type ndarray.loadImage(imagePath: string, type eltType = defaultEltType): ndarray(3,eltType) throws {
@@ -2335,10 +2353,8 @@ proc type ndarray.loadPyTorchTensorDictWithKey(param rank: int,in filePath: stri
 proc ndarray.loadRunModel(param outRank: int,in filePath: string,type outEltType = this.eltType): ndarray(outRank,outEltType) {
     use CTypes;
     const fpPtr: c_ptr(uint(8)) = c_ptrTo(filePath);
-    var th = Bridge.load_run_model(
-        fpPtr,
-        this : Bridge.tensorHandle(eltType)
-        );
+    var btIn = new Bridge.BridgeTensor(this.data);
+    var th = Bridge.load_run_model(fpPtr, btIn.handle);
     return ndarray.fromBridgeTensor(outRank,th) : ndarray(outRank,outEltType);
 }
 
@@ -2541,10 +2557,14 @@ proc type ndarray.einsum(param subscripts: string,a: ndarray(?rankA,?eltType), b
    :rtype: ndarray(rank, eltType)
 */
 proc ndarray.softmax(param dim : int(64)) where 0 <= dim && dim < rank {
-    return Bridge.softmax(
-        this : Bridge.tensorHandle(eltType),
-        dim
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.softmax(btIn.handle, dim) : ndarray(rank, eltType);
+}
+
+// Runtime-dim variant for use by autograd Op records that hold dim as a var.
+proc ndarray.softmaxDyn(dim: int(64)) : ndarray(rank, eltType) {
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.softmax(btIn.handle, dim) : ndarray(rank, eltType);
 }
 
 
@@ -2557,10 +2577,14 @@ proc ndarray.softmax(param dim : int(64)) where 0 <= dim && dim < rank {
    :rtype: ndarray(rank, eltType)
  */
 proc ndarray.softmin(param dim : int(64)) where 0 <= dim && dim < rank {
-    return Bridge.softmin(
-        this : Bridge.tensorHandle(eltType),
-        dim
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.softmin(btIn.handle, dim) : ndarray(rank, eltType);
+}
+
+// Runtime-dim variant for use by autograd Op records that hold dim as a var.
+proc ndarray.softminDyn(dim: int(64)) : ndarray(rank, eltType) {
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.softmin(btIn.handle, dim) : ndarray(rank, eltType);
 }
 
 
@@ -2576,10 +2600,8 @@ proc ndarray.softmin(param dim : int(64)) where 0 <= dim && dim < rank {
    :rtype: ndarray(rank, eltType)
  */
 proc ndarray.dropout(p : real = 0.5, training : bool = false) {
-    return Bridge.dropout(
-        this : Bridge.tensorHandle(eltType),
-        p, training
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.dropout(btIn.handle, p, training) : ndarray(rank, eltType);
 }
 
 
@@ -2600,10 +2622,8 @@ proc ndarray.dropout(p : real = 0.5, training : bool = false) {
    :rtype: ndarray(rank, eltType)
  */
 proc ndarray.alphaDropout(p : real = 0.5, training : bool = false) {
-    return Bridge.alphaDropout(
-        this : Bridge.tensorHandle(eltType),
-        p, training
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.alphaDropout(btIn.handle, p, training) : ndarray(rank, eltType);
 }
 
 
@@ -2629,10 +2649,8 @@ proc ndarray.alphaDropout(p : real = 0.5, training : bool = false) {
  */
 
 proc ndarray.featureAlphaDropout(p : real = 0.5, training : bool = false) {
-    return Bridge.featureAlphaDropout(
-        this : Bridge.tensorHandle(eltType),
-        p, training
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.featureAlphaDropout(btIn.handle, p, training) : ndarray(rank, eltType);
 }
 
 
@@ -2653,10 +2671,8 @@ proc ndarray.featureAlphaDropout(p : real = 0.5, training : bool = false) {
    :rtype: ndarray(rank, eltType)
  */
 proc ndarray.dropout2d(p : real = 0.5, training : bool = false) {
-    return Bridge.dropout2d(
-        this : Bridge.tensorHandle(eltType),
-        p, training
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.dropout2d(btIn.handle, p, training) : ndarray(rank, eltType);
 }
 
 
@@ -2677,10 +2693,8 @@ proc ndarray.dropout2d(p : real = 0.5, training : bool = false) {
    :rtype: ndarray(rank, eltType)
  */
 proc ndarray.dropout3d(p : real = 0.5, training : bool = false) {
-    return Bridge.dropout3d(
-        this : Bridge.tensorHandle(eltType),
-        p, training
-    ) : ndarray(rank, eltType);
+    var btIn = new Bridge.BridgeTensor(this.data);
+    return Bridge.dropout3d(btIn.handle, p, training) : ndarray(rank, eltType);
 }
 
 

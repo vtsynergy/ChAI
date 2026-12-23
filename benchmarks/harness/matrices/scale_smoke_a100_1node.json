@@ -1,0 +1,33 @@
+{
+  "experiment": "scale_smoke_a100_1node",
+  "description": "Scaling smoke test: smallest GPU count holding each strong-scaling global batch, and the wall time of one full run per model. Exclusive DGX node.",
+  "slurm": {"partition": "a100_normal_q", "qos": "tc_a100_normal_short",
+            "exclude": "tc-gpu001,tc-gpu002,tc-gpu003,tc-gpu004", "nodes": 1, "gpu_type": "a100",
+            "gpus_per_node": 8, "time": "02:30:00", "exclusive": true},
+  "defaults": {"warmup": 20, "iters": 200, "seed": 0,
+               "options": {"channels_last": 1, "adam_mode": "fused"}},
+  "repetitions": 1,
+  "presets": ["resnet50", "gpt85m", "bertbase",
+              "resnet50_strong1", "resnet50_strong2", "resnet50_strong4",
+              "gpt85m_strong1", "gpt85m_strong2", "gpt85m_strong4",
+              "bertbase_strong1", "bertbase_strong2", "bertbase_strong4"],
+  "gpus": [1, 2, 4, 8],
+  "preset_gpus": {"resnet50": [8], "gpt85m": [8], "bertbase": [8],
+                  "resnet50_strong1": [1], "resnet50_strong2": [2], "resnet50_strong4": [4],
+                  "gpt85m_strong1": [1], "gpt85m_strong2": [2], "gpt85m_strong4": [4],
+                  "bertbase_strong1": [1], "bertbase_strong2": [2], "bertbase_strong4": [4]},
+  "configurations": [
+    {"name": "pytorch-ddp-eager", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "eager"},
+    {"name": "pytorch-ddp-graphs", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "graphs"},
+    {"name": "chai-c10d-eager", "program": "chai", "engine": "c10d", "launcher": "chapel-threads",
+     "mode": "eager", "options": {"fuse_ops": 1}},
+    {"name": "chai-c10d-graphs", "program": "chai", "engine": "c10d", "launcher": "chapel-threads",
+     "mode": "graphs", "options": {"fuse_ops": 1}},
+    {"name": "chai-native-eager", "program": "chai", "engine": "native", "launcher": "chapel-threads",
+     "mode": "eager", "options": {"fuse_ops": 1}},
+    {"name": "chai-native-graphs", "program": "chai", "engine": "native", "launcher": "chapel-threads",
+     "mode": "graphs", "options": {"fuse_ops": 1}}
+  ],
+  "epilogue": ["${CHAI_VENV}/bin/python \"$HARNESS/scale_smoke_report.py\" ${CHAI_ROOT}/benchmarks/harness/results/scale_smoke_a100_1node.csv --tripwire-seconds 90"],
+  "epilogue_estimate_seconds": 10
+}

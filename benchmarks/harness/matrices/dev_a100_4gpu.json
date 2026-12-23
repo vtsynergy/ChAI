@@ -1,0 +1,28 @@
+{
+  "experiment": "dev_a100_4gpu",
+  "description": "Harness validation on a shared node; development rows only (exclusive=0).",
+  "slurm": {"partition": "a100_normal_q", "qos": "tc_a100_normal_short",
+            "exclude": "tc-gpu001,tc-gpu002,tc-gpu003,tc-gpu004", "nodes": 1, "gpu_type": "a100",
+            "gpus_per_node": 4, "cpus_per_task": 32, "mem": "128G", "time": "01:15:00", "exclusive": false},
+  "defaults": {"warmup": 20, "iters": 200, "seed": 0,
+               "options": {"channels_last": 1, "adam_mode": "fused"}},
+  "repetitions": 2,
+  "presets": ["resnet50", "gpt85m"],
+  "gpus": [4],
+  "configurations": [
+    {"name": "chai-c10d-eager", "program": "chai", "engine": "c10d", "launcher": "chapel-threads",
+     "mode": "eager", "options": {"fuse_ops": 1}},
+    {"name": "pytorch-ddp-eager", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "eager"},
+    {"name": "chai-c10d-graphs", "program": "chai", "engine": "c10d", "launcher": "chapel-threads",
+     "mode": "graphs", "options": {"fuse_ops": 1}},
+    {"name": "pytorch-ddp-graphs", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "graphs"},
+    {"name": "chai-native-eager", "program": "chai", "engine": "native", "launcher": "chapel-threads",
+     "mode": "eager", "options": {"fuse_ops": 1}},
+    {"name": "chai-native-graphs", "program": "chai", "engine": "native", "launcher": "chapel-threads",
+     "mode": "graphs", "options": {"fuse_ops": 1}},
+    {"name": "chai-c10d-eager-procs", "program": "chai", "engine": "c10d", "launcher": "torchrun",
+     "mode": "eager", "options": {"fuse_ops": 1}},
+    {"name": "pytorch-compile-ro", "program": "pytorch", "engine": "ddp", "launcher": "torchrun", "mode": "compile",
+     "compile_mode": "reduce-overhead", "options": {"optimize_ddp": 0}, "estimate_seconds": 240}
+  ]
+}

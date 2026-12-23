@@ -28,5 +28,5 @@ set(CMAKE_CHPL_SOURCE_FILE_EXTENSIONS chpl)
 set(CMAKE_CHPL_OUTPUT_EXTENSION ".chpl")
 
 
-set(CMAKE_CHPL_FLAGS_RELEASE "--fast")
+set(CMAKE_CHPL_FLAGS_RELEASE "--no-checks --optimize --vectorize")
 set(CMAKE_CHPL_FLAGS_DEBUG "-g")
